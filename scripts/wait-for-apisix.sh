@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/lib.sh"
 echo -n "Waiting for the APISIX Admin API"
-for _ in $(seq 1 60); do
-  if curl -fsS -o /dev/null "${ADMIN_URL}/routes" -H "X-API-KEY: ${ADMIN_KEY}" 2>/dev/null; then
+while (( SECONDS < 120 )); do
+  if has_status 200 "${ADMIN_URL}/routes" -H "X-API-KEY: ${ADMIN_KEY}" 2>/dev/null; then
     echo " ready."; exit 0
   fi
   echo -n "."; sleep 2

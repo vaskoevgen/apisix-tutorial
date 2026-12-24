@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/../../scripts/lib.sh"
+ensure_httpbin_upstream
 
 # A Consumer is an API client. Auth plugins work out WHICH consumer sent a request.
 admin PUT /consumers <<'JSON'

@@ -5,7 +5,8 @@ Seven small, tested examples take you from "proxy one path" to canary releases a
 
 ## Prerequisites
 - Docker (Docker Desktop, OrbStack or Colima) with Compose v2
-- `make`, `curl`; `jq` is optional but nice
+- Bash 3.2 or newer, GNU Make and curl 7.76 or newer (for `--fail-with-body`)
+- Optional `jq` for pretty-printing JSON
 
 No Kubernetes is needed. See [Docker Compose or kind?](#docker-compose-or-kind) below.
 
@@ -14,7 +15,7 @@ No Kubernetes is needed. See [Docker Compose or kind?](#docker-compose-or-kind) 
 make up                  # etcd + APISIX + demo backends; waits until the Admin API answers
 make example N=1         # apply example 1 and run its checks
 make test-all            # apply and check all 7 examples
-make config              # show everything APISIX currently has configured
+make config              # list routes, services, upstreams, consumers and global rules
 make down                # stop and wipe
 ```
 
@@ -36,10 +37,17 @@ make down                # stop and wipe
 | 06 | [Canary release](examples/06-canary-traffic-split/) | `traffic-split`, `vars` matching |
 | 07 | [Observability](examples/07-observability/) | Global Rules, `prometheus`, `request-id` |
 
-Each folder has:
-- `apply.sh`: the Admin API calls, as plain `curl` with JSON you can read
-- `test.sh`: assertions that prove it works
-- `README.md`: what to look at and what to try next
+Run commands from the repository root. After `make up`, you can start with any example.
+Use a single digit, as in `make example N=4`. Examples 03, 04, 05 and 07 create
+the shared `httpbin` upstream if it is missing. Example 07 adds a global rule
+that stays active for later requests, including requests to earlier examples.
+Use `make reset` to wipe the tutorial configuration and start fresh.
+
+Each example has three files.
+
+- `apply.sh` sends JSON through the [shared curl helpers](scripts/lib.sh).
+- `test.sh` makes requests and checks the results.
+- `README.md` explains what to look for and what to try next.
 
 Start with **[docs/how-it-works.md](docs/how-it-works.md)** for the mental model.
 
@@ -47,7 +55,7 @@ Start with **[docs/how-it-works.md](docs/how-it-works.md)** for the mental model
 **Use Docker Compose.** APISIX itself is just NGINX/OpenResty plus etcd, so it runs fine without Kubernetes.
 Compose starts in seconds, uses little memory, and keeps the focus on APISIX's own objects (routes, upstreams, plugins).
 
-You only need a kind cluster to learn the **APISIX Ingress Controller**, which turns Kubernetes `Ingress`,
+A kind cluster is useful for learning the **APISIX Ingress Controller**, which turns Kubernetes `Ingress`,
 Gateway API `HTTPRoute`, or `ApisixRoute` CRDs into the same APISIX config these examples write directly.
 That is a sensible follow-up chapter once these examples make sense. See [docs/PLAN.md](docs/PLAN.md).
 

@@ -17,10 +17,12 @@ for i in $(seq 10); do curl -s http://127.0.0.1:9080/canary; done
 ```
 
 ## Roll it out
-1. Change `"weight": 4` to `1` (50/50) and re-run `./apply.sh`.
+1. Change `"weight": 4` to `1` (50/50) and run `./examples/06-canary-traffic-split/apply.sh`.
 2. Remove the second rule and set the route's `upstream_id` to `web-v2`.
 
-Each step is one live `apply.sh` run, with zero downtime.
+Apply each step and repeat the curl loop. Restore the original rules before
+running the test again. It checks that all ten header requests reach v2 and
+that 70–90 of 100 ordinary requests reach v1.
 
 ## Key ideas
 - `vars` expressions: `["arg_name","==","x"]` (query arg), `["http_user_agent","~~","Mobile"]` (regex), `["cookie_beta","==","1"]`, `["remote_addr","ipmatch",["10.0.0.0/8"]]`.

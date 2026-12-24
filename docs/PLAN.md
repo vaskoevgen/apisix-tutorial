@@ -6,7 +6,7 @@ Run APISIX locally, understand how it works, and have 5–7 working config examp
 ## Decision: Docker Compose, not kind
 | | Docker Compose | kind (Kubernetes in Docker) |
 |---|---|---|
-| Needed to run APISIX | yes, and it is enough | no |
+| Role in this tutorial | starts the gateway and backends | optional for a later Kubernetes chapter |
 | Startup / resources | seconds, ~300 MB | minutes, ~2 GB+ |
 | What you learn | APISIX's own model: routes, upstreams, plugins, etcd | the above **plus** Ingress Controller, CRDs and Gateway API |
 | Debuggability | `curl` the Admin API, read etcd directly | an extra controller layer to reason about |

@@ -1,17 +1,33 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/../../scripts/lib.sh"
-settle
-for _ in $(seq 1 5); do curl -s -o /dev/null "$GATEWAY/observed/get"; done
-rid="$(curl -s -D - -o /dev/null "$GATEWAY/observed/get" | tr -d '\r' | awk -F': ' 'tolower($1)=="x-request-id"{print $2}')"
+
+metrics_url="${APISIX_METRICS_URL:-http://127.0.0.1:9091/apisix/prometheus/metrics}"
+
+# Sum successful requests across all upstream nodes, regardless of label order.
+success_count() {
+  http -f "$metrics_url" | awk '
+    /^apisix_http_status\{/ && /[,{]route="07-observed"/ && /[,{]code="200"/ { total += $2 }
+    END { printf "%.0f\n", total }
+  '
+}
+
+read_baseline() { before="$(success_count)"; }
+counter_increased() { current="$(success_count)" && (( current >= before + 5 )); }
+
+wait_until "GET /observed/get" has_status 200 "$GATEWAY/observed/get"
+wait_until "a readable metrics snapshot" read_baseline
+for i in {1..5}; do
+  headers="$(http -D - -o /dev/null "$GATEWAY/observed/get")"
+  expect "observed request $i" 200 "$(awk 'NR == 1 {print $2}' <<<"$headers")"
+done
+rid="$(header X-Request-Id <<<"$headers")"
 expect "response carries X-Request-Id" yes "$(yesno test -n "$rid")"
 
-# Metrics may be exported on a refresh interval, so poll for up to ~30s.
-found=no
-for _ in $(seq 1 15); do
-  if curl -s http://127.0.0.1:9091/apisix/prometheus/metrics | grep '^apisix_http_status' | grep -q '07-observed'; then
-    found=yes; break
-  fi
-  sleep 2
-done
-expect "per-route status metric for 07-observed" yes "$found"
+# A global request-id plugin runs even when no route matches.
+other="$(http -D - -o /dev/null "$GATEWAY/no-such-route" | header X-Request-Id)"
+expect "unmatched path also carries X-Request-Id" yes "$(yesno test -n "$other")"
+
+# The exporter refreshes asynchronously. Old samples alone cannot pass.
+wait_until "five new HTTP 200s for 07-observed" counter_increased
+echo "  HTTP 200 counter for 07-observed: $before → $current"
 finish

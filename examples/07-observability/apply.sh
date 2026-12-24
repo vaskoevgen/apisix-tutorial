@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/../../scripts/lib.sh"
+ensure_httpbin_upstream
 
 # A Global Rule runs its plugins on EVERY request, on every route.
 #   prometheus: exports metrics on :9091/apisix/prometheus/metrics

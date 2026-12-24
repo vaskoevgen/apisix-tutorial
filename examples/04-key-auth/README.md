@@ -20,5 +20,5 @@ In the 200 response, look for `X-Consumer-Username`: APISIX tells the upstream w
 
 ## Key ideas
 - Plugins configured **on a consumer** (for example a per-user `limit-count`) are merged into the route's plugins once that consumer is identified.
-- `jwt-auth`, `basic-auth`, `hmac-auth` and `openid-connect` slot in the same way as `key-auth`.
-- Newer APISIX versions also have a `/consumers/{name}/credentials` API, so one consumer can hold several keys.
+- `jwt-auth`, `basic-auth` and `hmac-auth` can also identify an APISIX Consumer. `openid-connect` authenticates through an external identity provider. You need a separate identity mapping to use the Consumer whitelist with it.
+- APISIX 3.21 supports several keys per Consumer. Use `PUT /apisix/admin/consumers/{username}/credentials/{credential_id}` to create each credential.

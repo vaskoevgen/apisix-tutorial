@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/../../scripts/lib.sh"
+ensure_httpbin_upstream
 
 # The public path /api/v1/... is rewritten to httpbin's own /... path.
 # proxy-rewrite changes the request sent TO the upstream;

@@ -6,8 +6,13 @@
 ```bash
 make example N=7
 curl -si http://127.0.0.1:9080/observed/get | grep -i x-request-id
-curl -s http://127.0.0.1:9091/apisix/prometheus/metrics | grep -E '^apisix_(http_status|http_latency_count|bandwidth)' | head
+curl -fsS http://127.0.0.1:9091/apisix/prometheus/metrics | grep '^apisix_http_status{.*route="07-observed"'
 ```
+
+APISIX refreshes the exported snapshot every three seconds in this tutorial.
+The test waits for at least five new successful requests in the route's counter.
+If the gateway was already running when you changed [config.yaml](../../apisix/config.yaml),
+run `docker compose restart apisix` to pick up the new interval.
 
 Useful metrics:
 - `apisix_http_status{code,route,...}`: request count by status code and route
