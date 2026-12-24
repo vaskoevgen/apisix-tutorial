@@ -1,0 +1,53 @@
+# APISIX tutorial stack: gateway + etcd (config store) + demo backends.
+# Start:  make up      (or: docker compose up -d)
+# Stop:   make down
+name: apisix-tutorial
+
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.17
+    command:
+      - etcd
+      - --name=etcd0
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  apisix:
+    image: apache/apisix:${APISIX_VERSION:-3.21.0}-debian
+    depends_on:
+      etcd:
+        condition: service_healthy
+    volumes:
+      - ./apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+    ports:
+      - "9080:9080"   # gateway, HTTP  (clients send traffic here)
+      - "9443:9443"   # gateway, HTTPS
+      - "9180:9180"   # Admin API      (you configure APISIX here)
+      - "9091:9091"   # Prometheus metrics
+
+  # --- demo backends (upstreams) ---------------------------------------
+  httpbin:            # echoes the request back as JSON: great for seeing what APISIX sent
+    image: mccutchen/go-httpbin:2.26.0
+
+  web-v1:             # "stable" version of a tiny service
+    image: hashicorp/http-echo:1.0
+    command: ["-text=hello from web-v1"]
+
+  web-v2:             # "new" version, used for load balancing and canary examples
+    image: hashicorp/http-echo:1.0
+    command: ["-text=hello from web-v2"]
+
+  # --- optional: Prometheus UI for example 07 --------------------------
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
